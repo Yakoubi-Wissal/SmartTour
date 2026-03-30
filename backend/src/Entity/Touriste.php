@@ -7,18 +7,15 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use ApiPlatform\Metadata\ApiResource; 
-#[ApiResource] 
+
+#[ApiResource(
+    normalizationContext: ['groups' => ['utilisateur:read']],
+    denormalizationContext: ['groups' => ['utilisateur:write']],
+    processor: \App\State\UserPasswordProcessor::class
+)]
 #[ORM\Entity(repositoryClass: TouristeRepository::class)]
-class Touriste
+class Touriste extends Utilisateur
 {
-    #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column]
-    private ?int $id = null;
-
-    #[ORM\OneToOne(cascade: ['persist', 'remove'])]
-    private ?Utilisateur $Utilisateur = null;
-
     /**
      * @var Collection<int, Reservation>
      */
@@ -27,24 +24,9 @@ class Touriste
 
     public function __construct()
     {
+        parent::__construct();
         $this->reservations = new ArrayCollection();
-    }
-
-    public function getId(): ?int
-    {
-        return $this->id;
-    }
-
-    public function getUtilisateur(): ?Utilisateur
-    {
-        return $this->Utilisateur;
-    }
-
-    public function setUtilisateur(?Utilisateur $Utilisateur): static
-    {
-        $this->Utilisateur = $Utilisateur;
-
-        return $this;
+        $this->setRoles(['ROLE_TOURISTE']);
     }
 
     /**

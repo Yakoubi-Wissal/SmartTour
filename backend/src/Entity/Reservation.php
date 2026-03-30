@@ -6,8 +6,12 @@ use App\Repository\ReservationRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use ApiPlatform\Metadata\ApiResource; 
-#[ApiResource] 
+#[ApiResource(
+    processor: \App\State\ReservationProcessor::class
+)]
 #[ORM\Entity(repositoryClass: ReservationRepository::class)]
+#[ORM\Index(name: "idx_reservation_tour", columns: ["tour_id"])]
+#[ORM\Index(name: "idx_reservation_touriste", columns: ["touriste_id"])]
 class Reservation
 {
     #[ORM\Id]
