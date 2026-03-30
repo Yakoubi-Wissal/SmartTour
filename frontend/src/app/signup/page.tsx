@@ -1,113 +1,118 @@
-'use client';
+"use client";
 
 import { useState } from "react";
-import Navbar from "@/app/navbar/nav";
+import { register } from "../services/api";
+import { useRouter } from "next/navigation";
+import Navbar from "../navbar/nav";
 
 export default function SignupPage() {
-  const [email, setEmail] = useState("");
-  const [nom, setNom] = useState("");
-  const [prenom, setPrenom] = useState("");
-  const [password, setPassword] = useState("");
-  const [role, setRole] = useState("");
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+    nom: "",
+    prenom: "",
+    role: "touriste", // "touriste" or "guide"
+  });
+  const [error, setError] = useState("");
+  const router = useRouter();
 
-  const handleSignup = async () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     try {
-      const response = await fetch("http://localhost:8000/api/utilisateurs", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/ld+json",
-        },
-        body: JSON.stringify({
-          email,
-          nom,
-          prenom,
-          plainPassword: password, // ✅ API Platform يستخدم غالبًا plainPassword
-          role,
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(
-          errorData["hydra:description"] || "Erreur lors de l'inscription"
-        );
-      }
-
-      alert("Inscription réussie !");
-
-      // ✅ التوجيه حسب الدور
-      if (role === "admin") {
-        window.location.href = "http://127.0.0.1:8000/admin";
-      } else if (role === "guide") {
-        window.location.href = "/guide";
-      } else {
-        window.location.href = "/";
-      }
-    } catch (error: any) {
-      alert(error.message);
+      await register(formData);
+      router.push("/login");
+    } catch (err) {
+      setError("Erreur lors de l'inscription. L'email est peut-être déjà utilisé.");
     }
   };
 
   return (
     <>
       <Navbar />
+      <div className="flex items-center justify-center min-h-screen bg-gray-50 py-12">
+        <form onSubmit={handleSubmit} className="w-full max-w-lg p-10 bg-white rounded-2xl shadow-xl border border-gray-100">
+          <h1 className="text-3xl font-extrabold text-center mb-8 text-gray-900 tracking-tight">Créer un compte</h1>
 
-      <div className="py-10 mx-2">
-        <div className="p-6 max-w-md mx-auto">
-          <h1 className="text-xl font-bold mb-4">Inscription</h1>
+          <div className="grid grid-cols-2 gap-6 mb-6">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Prénom</label>
+              <input
+                type="text"
+                value={formData.prenom}
+                onChange={(e) => setFormData({ ...formData, prenom: e.target.value })}
+                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:bg-white bg-gray-50 transition"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Nom</label>
+              <input
+                type="text"
+                value={formData.nom}
+                onChange={(e) => setFormData({ ...formData, nom: e.target.value })}
+                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:bg-white bg-gray-50 transition"
+                required
+              />
+            </div>
+          </div>
 
-          <input
-            type="text"
-            placeholder="Nom"
-            value={nom}
-            onChange={(e) => setNom(e.target.value)}
-            className="w-full mb-2 p-2 border rounded-lg"
-          />
+          <div className="mb-6">
+            <label className="block text-sm font-semibold text-gray-700 mb-2">Email</label>
+            <input
+              type="email"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:bg-white bg-gray-50 transition"
+              required
+            />
+          </div>
 
-          <input
-            type="text"
-            placeholder="Prénom"
-            value={prenom}
-            onChange={(e) => setPrenom(e.target.value)}
-            className="w-full mb-2 p-2 border rounded-lg"
-          />
+          <div className="mb-6">
+            <label className="block text-sm font-semibold text-gray-700 mb-2">Mot de passe</label>
+            <input
+              type="password"
+              value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:bg-white bg-gray-50 transition"
+              required
+            />
+          </div>
 
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full mb-2 p-2 border rounded-lg"
-          />
+          <div className="mb-8">
+            <label className="block text-sm font-semibold text-gray-700 mb-2">Vous êtes ?</label>
+            <select
+              value={formData.role}
+              onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+              className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:bg-white bg-gray-50 transition appearance-none cursor-pointer"
+            >
+              <option value="touriste">Touriste</option>
+              <option value="guide">Guide</option>
+            </select>
+          </div>
 
-          <input
-            type="password"
-            placeholder="Mot de passe"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full mb-4 p-2 border rounded-lg"
-          />
+          {formData.role === "guide" && (
+            <div className="mb-8">
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Biographie (pour nos visiteurs)</label>
+              <textarea
+                value={(formData as any).biographie || ""}
+                onChange={(e) => setFormData({ ...formData, biographie: e.target.value } as any)}
+                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:bg-white bg-gray-50 transition"
+                rows={3}
+                placeholder="Décrivez votre expérience..."
+                required
+              />
+            </div>
+          )}
 
-          <select
-            name="role"
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            className="w-full mb-4 p-2 border rounded-lg"
-          >
-            <option value="">Inscrire comme ?</option>
-            <option value="tourriste">Tourriste</option>
-            <option value="guide">Guide</option>
-            <option value="admin">Admin</option>
-          </select>
+          {error && <p className="text-red-500 text-sm mb-6 font-semibold bg-red-50 p-4 rounded-xl border border-red-100">{error}</p>}
 
           <button
-            onClick={handleSignup}
-            className="bg-green-600 text-white px-4 py-2 rounded"
+            type="submit"
+            className="w-full bg-blue-600 text-white font-extrabold py-4 rounded-xl hover:bg-blue-700 hover:shadow-lg transform active:scale-[0.98] transition-all text-lg"
           >
             S'inscrire
           </button>
-        </div>
+        </form>
       </div>
     </>
   );

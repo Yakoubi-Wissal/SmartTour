@@ -11,14 +11,21 @@ use Symfony\Component\HttpFoundation\File\File;
 use Vich\UploaderBundle\Mapping\Annotation as Vich;
 use ApiPlatform\Metadata\ApiProperty;
 use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
 
 #[ApiResource(
     normalizationContext: ['groups' => ['utilisateur:read']],
-    denormalizationContext: ['groups' => ['utilisateur:write']]
+    denormalizationContext: ['groups' => ['utilisateur:write']],
+    processor: \App\State\UserPasswordProcessor::class
 )]
 #[Vich\Uploadable]
 #[ORM\Entity(repositoryClass: UtilisateurRepository::class)]
-class Utilisateur
+#[ORM\InheritanceType("SINGLE_TABLE")]
+#[ORM\DiscriminatorColumn(name: "discr", type: "string")]
+#[ORM\DiscriminatorMap(["utilisateur" => Utilisateur::class, "guide" => Guide::class, "touriste" => Touriste::class])]
+#[ORM\Index(name: "idx_utilisateur_email", columns: ["email"])]
+class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -34,17 +41,17 @@ class Utilisateur
     #[Groups(['utilisateur:read', 'utilisateur:write'])]
     private ?string $prenom = null;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(length: 180, unique: true)]
     #[Groups(['utilisateur:read', 'utilisateur:write'])]
     private ?string $email = null;
 
-    #[ORM\Column(length: 255)]
-    #[Groups(['utilisateur:write'])]
-    private ?string $mot_de_passe = null;
+    #[ORM\Column]
+    #[Groups(['utilisateur:read'])]
+    private array $roles = [];
 
     #[ORM\Column(length: 255)]
-    #[Groups(['utilisateur:read', 'utilisateur:write'])]
-    private ?string $role = null;
+    #[Groups(['utilisateur:write'])]
+    private ?string $password = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(['utilisateur:read'])]
@@ -79,11 +86,58 @@ class Utilisateur
     public function getEmail(): ?string { return $this->email; }
     public function setEmail(string $email): static { $this->email = $email; return $this; }
 
-    public function getMotDePasse(): ?string { return $this->mot_de_passe; }
-    public function setMotDePasse(string $mot_de_passe): static { $this->mot_de_passe = $mot_de_passe; return $this; }
+    /**
+     * A visual identifier that represents this user.
+     *
+     * @see UserInterface
+     */
+    public function getUserIdentifier(): string
+    {
+        return (string) $this->email;
+    }
 
-    public function getRole(): ?string { return $this->role; }
-    public function setRole(string $role): static { $this->role = $role; return $this; }
+    /**
+     * @see UserInterface
+     */
+    public function getRoles(): array
+    {
+        $roles = $this->roles;
+        // guarantee every user at least has ROLE_USER
+        $roles[] = 'ROLE_USER';
+
+        return array_unique($roles);
+    }
+
+    public function setRoles(array $roles): static
+    {
+        $this->roles = $roles;
+
+        return $this;
+    }
+
+    /**
+     * @see PasswordAuthenticatedUserInterface
+     */
+    public function getPassword(): ?string
+    {
+        return $this->password;
+    }
+
+    public function setPassword(string $password): static
+    {
+        $this->password = $password;
+
+        return $this;
+    }
+
+    /**
+     * @see UserInterface
+     */
+    public function eraseCredentials(): void
+    {
+        // If you store any temporary, sensitive data on the user, clear it here
+        // $this->plainPassword = null;
+    }
 
     public function getPhotoDeProfil(): ?string { return $this->photo_de_profil; }
     public function setPhotoDeProfil(?string $photo): static { $this->photo_de_profil = $photo; return $this; }

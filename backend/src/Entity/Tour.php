@@ -10,10 +10,16 @@ use Doctrine\ORM\Mapping as ORM;
 use ApiPlatform\Metadata\ApiResource; 
 use Vich\UploaderBundle\Mapping\Annotation as Vich;
 use Symfony\Component\HttpFoundation\File\File;
-#[Vich\Uploadable]
-#[ApiResource] 
-#[ORM\Entity(repositoryClass: TourRepository::class)]
 
+#[Vich\Uploadable]
+#[ApiResource(
+    cacheHeaders: [
+        'max_age' => 60,
+        'shared_max_age' => 120,
+        'vary' => ['Authorization', 'Accept-Encoding']
+    ]
+)]
+#[ORM\Entity(repositoryClass: TourRepository::class)]
 class Tour
 {
     #[ORM\Id]
@@ -36,7 +42,7 @@ class Tour
     #[ORM\Column(type: Types::DATE_MUTABLE)]
     private ?\DateTime $date_dispo = null;
 
-    #[ORM\Column]
+    #[ORM\Column(nullable: true)]
     private ?float $note_moyenne = null;
 
     #[ORM\ManyToOne(inversedBy: 'Tour')]
@@ -48,13 +54,19 @@ class Tour
     #[ORM\OneToMany(targetEntity: Reservation::class, mappedBy: 'Tour')]
     private Collection $reservations;
 
-   #[ORM\Column(length: 255, nullable: true)]
-    private ?string $img = null;
+    /**
+     * @var Collection<int, Review>
+     */
+    #[ORM\OneToMany(targetEntity: Review::class, mappedBy: 'tour', orphanRemoval: true)]
+    private Collection $reviews;
 
+    #[ORM\Column(type: 'json', nullable: true)]
+    private array $images = [];
 
     public function __construct()
     {
         $this->reservations = new ArrayCollection();
+        $this->reviews = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -70,7 +82,6 @@ class Tour
     public function setTitre(string $titre): static
     {
         $this->titre = $titre;
-
         return $this;
     }
 
@@ -82,7 +93,6 @@ class Tour
     public function setDescription(string $description): static
     {
         $this->description = $description;
-
         return $this;
     }
 
@@ -94,7 +104,6 @@ class Tour
     public function setVille(string $ville): static
     {
         $this->ville = $ville;
-
         return $this;
     }
 
@@ -106,7 +115,6 @@ class Tour
     public function setPrix(float $prix): static
     {
         $this->prix = $prix;
-
         return $this;
     }
 
@@ -118,7 +126,6 @@ class Tour
     public function setDateDispo(\DateTime $date_dispo): static
     {
         $this->date_dispo = $date_dispo;
-
         return $this;
     }
 
@@ -127,10 +134,9 @@ class Tour
         return $this->note_moyenne;
     }
 
-    public function setNoteMoyenne(float $note_moyenne): static
+    public function setNoteMoyenne(?float $note_moyenne): static
     {
         $this->note_moyenne = $note_moyenne;
-
         return $this;
     }
 
@@ -142,7 +148,6 @@ class Tour
     public function setGuide(?Guide $guide): static
     {
         $this->guide = $guide;
-
         return $this;
     }
 
@@ -160,69 +165,54 @@ class Tour
             $this->reservations->add($reservation);
             $reservation->setTour($this);
         }
-
         return $this;
     }
 
     public function removeReservation(Reservation $reservation): static
     {
         if ($this->reservations->removeElement($reservation)) {
-            // set the owning side to null (unless already changed)
             if ($reservation->getTour() === $this) {
                 $reservation->setTour(null);
             }
         }
-
         return $this;
     }
 
-    public function getImg(): ?string
+    /**
+     * @return Collection<int, Review>
+     */
+    public function getReviews(): Collection
     {
-        return $this->img;
+        return $this->reviews;
     }
 
- public function setImg(?string $img): static
-{
-    $this->img = $img;
-
-    return $this;
-}
-
-
-        // خاصية غير مخزنة في قاعدة البيانات لاستقبال الملف المرفوع
-    #[Vich\UploadableField(mapping: 'tour_images', fileNameProperty: 'img')]
-    private ?File $imageFile = null;
-
-    // خاصية لتاريخ التحديث ضرورية لتتبع التغييرات في الصورة
-    #[ORM\Column(type: 'datetime', nullable: true)]
-    private ?\DateTimeInterface $updatedAt = null;
-
-    // setter و getter لـ imageFile
-    public function setImageFile(?File $imageFile = null): void
+    public function addReview(Review $review): static
     {
-        $this->imageFile = $imageFile;
-
-        if (null !== $imageFile) {
-            // هذا يجعل Doctrine يعرف أن هنالك تغيير ويعيد حفظ الكيان
-            $this->updatedAt = new \DateTimeImmutable();
+        if (!$this->reviews->contains($review)) {
+            $this->reviews->add($review);
+            $review->setTour($this);
         }
+        return $this;
     }
 
-    public function getImageFile(): ?File
+    public function removeReview(Review $review): static
     {
-        return $this->imageFile;
+        if ($this->reviews->removeElement($review)) {
+            if ($review->getTour() === $this) {
+                $review->setTour(null);
+            }
+        }
+        return $this;
     }
 
-    // setter و getter لـ updatedAt
-    public function getUpdatedAt(): ?\DateTimeInterface
+    public function getImages(): array
     {
-        return $this->updatedAt;
+        return $this->images;
     }
 
-    public function setUpdatedAt(?\DateTimeInterface $updatedAt): self
+    public function setImages(?array $images): static
     {
-        $this->updatedAt = $updatedAt;
-
+        $this->images = $images ?? [];
         return $this;
     }
 }

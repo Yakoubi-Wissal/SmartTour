@@ -10,24 +10,21 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Vich\UploaderBundle\Mapping\Annotation as Vich;
 use Symfony\Component\HttpFoundation\File\File;
-#[Vich\Uploadable]
-#[ORM\Entity(repositoryClass: GuideRepository::class)]
-#[ApiResource] 
-class Guide
-{
-    #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column]
-    private ?int $id = null;
 
-    #[ORM\Column]
+#[ORM\Entity(repositoryClass: GuideRepository::class)]
+#[ApiResource(
+    normalizationContext: ['groups' => ['utilisateur:read']],
+    denormalizationContext: ['groups' => ['utilisateur:write']],
+    processor: \App\State\UserPasswordProcessor::class
+)]
+class Guide extends Utilisateur
+{
+    #[ORM\Column(nullable: true)]
     private ?float $note_moyenne = null;
 
-    #[ORM\Column(type: Types::TEXT)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Groups(['utilisateur:read', 'utilisateur:write'])]
     private ?string $biographie = null;
-
-    #[ORM\OneToOne(cascade: ['persist', 'remove'])]
-    private ?Utilisateur $Utilisateur = null;
 
     /**
      * @var Collection<int, Tour>
@@ -37,12 +34,9 @@ class Guide
 
     public function __construct()
     {
+        parent::__construct();
         $this->Tour = new ArrayCollection();
-    }
-
-    public function getId(): ?int
-    {
-        return $this->id;
+        $this->setRoles(['ROLE_GUIDE']);
     }
 
     public function getNoteMoyenne(): ?float
@@ -64,17 +58,6 @@ class Guide
     public function setBiographie(string $biographie): static
     {
         $this->biographie = $biographie;
-        return $this;
-    }
-
-    public function getUtilisateur(): ?Utilisateur
-    {
-        return $this->Utilisateur;
-    }
-
-    public function setUtilisateur(?Utilisateur $Utilisateur): static
-    {
-        $this->Utilisateur = $Utilisateur;
         return $this;
     }
 

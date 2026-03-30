@@ -1,51 +1,87 @@
-# Smart Toure
+# SmartTour - Tunisia Tourism Platform
 
-Smart Toure est une plateforme web visant à promouvoir le tourisme intérieur en Tunisie à travers une solution numérique permettant aux utilisateurs de :
+SmartTour is a web platform designed to promote domestic tourism in Tunisia by providing a digital solution for users to discover local tours, book with guides, and manage reservations.
 
-- Découvrir des circuits touristiques locaux
-- Réserver directement avec un guide
-- Communiquer en temps réel avec le prestataire
-- Effectuer des paiements en ligne
-
-## 🛠️ Technologies utilisées
-
-### Frontend :
-- [Next.js](https://nextjs.org/)
-- React
-- Tailwind CSS (ou Bootstrap selon l’usage)
-
-### Backend :
-- [Symfony](https://symfony.com/)
-- API Platform
-- Doctrine ORM
-- MySQL
-
-## 📁 Structure du projet
-
-### Backend (Symfony)
-- `src/Entity/` : Entités du projet (Guide, Tour, Touriste, Reservation, Paiement, Message, Utilisateur)
-- `src/Controller/` : Contrôleurs pour l’API
-- `config/routes.yaml` : Définition des routes
-- `migrations/` : Scripts de migration de la base de données
-
-### Frontend (Next.js)
-- `pages/index.tsx` : Page d’accueil affichant toutes les villes disponibles
-- `pages/[ville].tsx` : Page dynamique pour chaque ville
-- `components/` : Composants de l’interface utilisateur (Card, Header, ChatBox, etc.)
-- `services/` : Gestion des appels API (GET/POST...)
-
-## ⚙️ Lancer le projet
+## 🛠️ Tech Stack
 
 ### Backend
+- **Symfony 6.4+**
+- **API Platform 3**
+- **Doctrine ORM** with **SQLite** (configured for portability in this environment)
+- **LexikJWTAuthenticationBundle** for secure JWT auth
+- **EasyAdmin 4** for the back-office dashboard
+
+### Frontend
+- **Next.js 15 (App Router)**
+- **React 19**
+- **Tailwind CSS**
+- **Axios** for API client management
+
+## 🚀 Getting Started
+
+### Prerequisites
+- PHP 8.2+
+- Node.js 20+
+- Composer & npm
+
+### Backend Setup
+1.  Navigate to the backend directory:
+    ```bash
+    cd backend
+    ```
+2.  Install dependencies:
+    ```bash
+    composer install
+    ```
+3.  Configure JWT keys (already present in this environment, but for fresh setup):
+    ```bash
+    php bin/console lexik:jwt:generate-keypair
+    ```
+4.  Initialize the database and load fixtures:
+    ```bash
+    php bin/console doctrine:database:create --if-not-exists
+    php bin/console doctrine:migrations:migrate --no-interaction
+    php bin/console doctrine:fixtures:load --no-interaction
+    ```
+5.  Start the Symfony server:
+    ```bash
+    symfony server:start -d
+    ```
+    *Dashboard available at `/admin`.*
+    *API Documentation at `/api`.*
+
+### Frontend Setup
+1.  Navigate to the frontend directory:
+    ```bash
+    cd frontend
+    ```
+2.  Install dependencies:
+    ```bash
+    npm install
+    ```
+3.  Start the development server:
+    ```bash
+    npm run dev
+    ```
+    *Application available at `http://localhost:3000`.*
+
+## 🧪 Testing
+
+### Backend Functional Tests
 ```bash
-cd backend/
-composer install
-php bin/console doctrine:database:create
-php bin/console doctrine:migrations:migrate
-symfony server:start
+cd backend
+php vendor/bin/phpunit
+```
 
-### Frontend :
+### Frontend Unit Tests
+```bash
+cd frontend
+npm test
+```
 
-cd frontend/
-npm install
-npm run dev
+## 📝 Key Features Applied
+- **Single Table Inheritance (STI):** Unified user architecture for Admin, Guide, and Touriste.
+- **JWT Auth:** Secure registration and login flow.
+- **API Processors:** Automated password hashing and reservation handling.
+- **Next.js Optimization:** Optimized images with fallbacks and state-managed authentication context.
+- **Full CRUD:** Comprehensive API for Tours, Reservations, Reviews, and Users.

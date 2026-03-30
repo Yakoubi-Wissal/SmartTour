@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Form;
+namespace App\Form\admin;
 
 use App\Entity\Guide;
 use App\Entity\Utilisateur;
@@ -16,10 +16,6 @@ class GuideForm extends AbstractType
         $builder
             ->add('note_moyenne')
             ->add('biographie')
-            ->add('Utilisateur', EntityType::class, [
-                'class' => Utilisateur::class,
-                'choice_label' => 'id',
-            ])
         ;
     }
 
